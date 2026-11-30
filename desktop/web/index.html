@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MY Reminder</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="settings" class="settings" hidden>
+    <aside class="rail">
+      <div class="identity">
+        <img src="icon.png" alt="" width="52" height="52">
+        <strong>MY Reminder</strong>
+        <span class="muted">久坐休息提醒</span>
+      </div>
+      <nav aria-label="设置页面">
+        <button class="nav-item" data-page="time" aria-current="page">提醒时间</button>
+        <button class="nav-item" data-page="habit">休息方式</button>
+        <button class="nav-item" data-page="text">语录与动作</button>
+        <button class="nav-item" data-page="media">壁纸与视频</button>
+      </nav>
+      <div class="rail-footer">
+        <p class="motto">工作是老板的，<br>身体是自己的。</p>
+        <div class="due"><span id="due-label">提醒状态</span><strong id="due">尚未启动</strong></div>
+        <p class="version">便携版 v8.3.1</p>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="sheet-header" data-tauri-drag-region>
+        <div data-tauri-drag-region>
+          <h1 id="page-title" data-tauri-drag-region>提醒时间</h1>
+          <p id="page-description" class="muted" data-tauri-drag-region></p>
+        </div>
+        <button class="close" id="close-settings" aria-label="关闭设置">×</button>
+      </header>
+      <form id="form" class="pages" autocomplete="off">
+        <div class="page" id="page-time">
+          <section class="card schedule">
+            <div class="split"><h2>每日提醒预览</h2><span id="time-count" class="muted"></span></div>
+            <p id="time-summary" class="muted"></p>
+            <div id="time-chips" class="chips"></div>
+          </section>
+          <section class="card">
+            <h2>工作时段</h2>
+            <div class="time-range">
+              <div><strong>上班时间 / 下班</strong><p class="muted">只在这个时段里提醒</p></div>
+              <label><span class="sr-only">上班时间</span><input type="time" name="WorkStart" required></label>
+              <span class="muted" aria-hidden="true">—</span>
+              <label><span class="sr-only">下班时间</span><input type="time" name="WorkEnd" required></label>
+            </div>
+            <div class="setting-row">
+              <div><strong>提醒间隔</strong><p class="muted">选一个舒服的工作节奏</p></div>
+              <div class="stepper" data-field="IntervalMinutes" data-step="5" data-min="15" data-max="240">
+                <button type="button" data-change="-1" aria-label="减少提醒间隔">−</button>
+                <input type="number" name="IntervalMinutes" min="15" max="240" aria-label="提醒间隔分钟">
+                <button type="button" data-change="1" aria-label="增加提醒间隔">+</button><span>分钟</span>
+              </div>
+            </div>
+            <div class="preset"><button type="button" data-interval="25">25 分钟</button><button type="button" data-interval="45">45 分钟</button><button type="button" data-interval="60">60 分钟</button></div>
+          </section>
+          <div class="two-cards">
+            <section class="card">
+              <label class="toggle"><div><h2>午休暂停提醒</h2><p class="muted">跳过这段时间里的提醒</p></div><input type="checkbox" name="LunchEnabled"><span class="switch"></span></label>
+              <div id="lunch-range" class="time-range simple">
+                <label><span class="sr-only">午休开始</span><input type="time" name="LunchStart"></label><span class="muted">—</span>
+                <label><span class="sr-only">午休结束</span><input type="time" name="LunchEnd"></label>
+              </div>
+            </section>
+            <section class="card">
+              <div class="split"><h2>提醒日</h2><div class="preset"><button type="button" data-days="week">工作日</button><button type="button" data-days="all">每天</button></div></div>
+              <div class="weekday" id="weekdays" aria-label="提醒日"></div>
+            </section>
+          </div>
+        </div>
+        <div class="page" id="page-habit" hidden>
+          <section class="card">
+            <label class="toggle"><div><h2>使用摄像头确认起身</h2><p class="muted" id="camera-help">起身开始计时，坐下暂停。画面仅在本机处理。</p></div><input type="checkbox" name="VerifyStanding"><span class="switch"></span></label>
+            <div class="setting-row">
+              <div><strong>取景模式</strong><p id="camera-mode-help" class="muted">按平时的位置坐好，起身后可以直接走动。</p></div>
+              <select name="StandMode" aria-label="摄像头取景模式"><option value="Desk">上半身（办公桌）</option><option value="FullBody">全身（侧面）</option></select>
+            </div>
+          </section>
+          <section class="card">
+            <h2>休息与倒计时</h2>
+            <div class="setting-row">
+              <div><strong>每次休息</strong><p class="muted">站起来、接杯水、看看远处</p></div>
+              <div class="stepper" data-field="BreakMinutes" data-step="1" data-min="1" data-max="30">
+                <button type="button" data-change="-1" aria-label="减少休息时长">−</button>
+                <input type="number" name="BreakMinutes" min="1" max="30" step="any" aria-label="休息分钟">
+                <button type="button" data-change="1" aria-label="增加休息时长">+</button><span>分钟</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div><strong>提醒后等多久</strong><p class="muted">倒计时结束自动休息，设为 0 则手动开始</p></div>
+              <div class="stepper" data-field="WarnSeconds" data-step="15" data-min="0" data-max="300">
+                <button type="button" data-change="-1" aria-label="减少提醒等待">−</button>
+                <input type="number" name="WarnSeconds" min="0" max="300" aria-label="提醒等待秒数">
+                <button type="button" data-change="1" aria-label="增加提醒等待">+</button><span>秒</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div><strong>离开电脑后跳过</strong><p class="muted">离开这么久就不再提醒，设为 0 表示关闭</p></div>
+              <div class="stepper" data-field="IdleSkipMinutes" data-step="5" data-min="0" data-max="60">
+                <button type="button" data-change="-1" aria-label="减少空闲阈值">−</button>
+                <input type="number" name="IdleSkipMinutes" min="0" max="60" aria-label="空闲跳过分钟">
+                <button type="button" data-change="1" aria-label="增加空闲阈值">+</button><span>分钟</span>
+              </div>
+            </div>
+          </section>
+          <section class="card setting-stack">
+            <label class="toggle"><div><h2>共享屏幕时隐藏提醒</h2><p class="muted">提醒和休息窗口只给自己看。</p></div><input type="checkbox" name="HideWhenSharing"><span class="switch"></span></label>
+            <label class="toggle"><div><h2>开机自动启动</h2><p class="muted">登录电脑后自动在托盘运行。</p></div><input type="checkbox" name="AutoStart"><span class="switch"></span></label>
+          </section>
+        </div>
+        <div class="page text-page" id="page-text" hidden>
+          <section class="card text-card">
+            <label class="toggle"><div><h2>联网换语录</h2><p class="muted">搜索反内卷、准点下班和安心休息的网页原句，并标注出处。</p></div><input type="checkbox" name="UseOnlineQuotes"><span class="switch"></span></label>
+            <div class="split textarea-heading"><label for="quotes"><strong>本地语录</strong><span id="quote-count" class="muted"></span></label><button type="button" data-reset="Quotes">恢复默认</button></div>
+            <textarea id="quotes" name="Quotes" aria-label="本地语录，每行一句"></textarea>
+          </section>
+          <section class="card text-card">
+            <label class="toggle"><div><h2>给身体一点指引</h2><p class="muted">联网刷新来自英国 HSE 和美国 NIH 的办公室动作。</p></div><input type="checkbox" name="UseOnlineTips"><span class="switch"></span></label>
+            <div class="split textarea-heading"><label for="tips"><strong>本地动作</strong><span id="tip-count" class="muted"></span></label><button type="button" data-reset="Tips">恢复默认</button></div>
+            <textarea id="tips" name="Tips" aria-label="本地动作，每行一个"></textarea>
+          </section>
+        </div>
+        <div class="page" id="page-media" hidden>
+          <section class="card">
+            <div class="split"><h2>换一片风景</h2><span id="wall-count" class="muted"></span></div>
+            <p class="muted">添加本地壁纸，休息时随机显示。</p>
+            <button type="button" class="secondary" data-folder="wallpapers">添加壁纸 →</button>
+            <label class="toggle setting-row"><div><strong>也使用 Windows 自带壁纸</strong><p class="muted">自定义壁纸为空时使用</p></div><input type="checkbox" name="UseWindowsWallpapers"><span class="switch"></span></label>
+          </section>
+          <section class="card">
+            <div class="split"><h2>跟着视频动一动</h2><span id="video-count" class="muted"></span></div>
+            <p class="muted">建议使用 H.264 编码的 MP4 视频。</p>
+            <button type="button" class="secondary" data-folder="videos">添加跟练视频 →</button>
+            <label class="toggle setting-row"><div><strong>视频默认静音</strong><p class="muted">休息时可以手动打开声音</p></div><input type="checkbox" name="VideoMuted"><span class="switch"></span></label>
+          </section>
+        </div>
+      </form>
+      <footer class="footer">
+        <div id="discard" class="discard" hidden><strong>还有未保存的修改。</strong><button id="keep-editing">继续编辑</button><button id="discard-editing">放弃修改</button></div>
+        <div class="split footer-content">
+          <div><p id="notice" class="muted" role="status">启动后可在右下角托盘打开设置</p><div class="preset"><button id="preview">预览休息</button><button id="reset">恢复默认</button></div></div>
+          <button id="start" class="primary">启动提醒</button>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <main id="warning" class="warning" hidden>
+    <header class="split" data-tauri-drag-region>
+      <div class="identity inline" data-tauri-drag-region><img src="icon.png" alt="" width="40" height="40"><strong data-tauri-drag-region>休息提醒</strong></div>
+      <button class="close" data-action="skip" aria-label="跳过本次提醒">×</button>
+    </header>
+    <blockquote id="warning-quote"></blockquote>
+    <p id="warning-source" class="source" hidden></p>
+    <p id="warning-message" class="muted"></p>
+    <div class="split clock-row"><strong id="warning-clock"></strong><span id="break-duration" class="muted"></span></div>
+    <progress id="warning-progress"></progress>
+    <div class="actions"><button class="primary" data-action="start-break">现在休息</button><button class="secondary" data-action="snooze10">推迟 10 分钟</button><button class="secondary" data-action="snooze30">推迟 30 分钟</button><button data-action="skip">跳过本次</button></div>
+    <p id="warning-hint" class="muted">忙的时候可以推迟 · 按 Esc 跳过本次</p>
+  </main>
+
+  <main id="break" class="break" hidden>
+    <div id="wallpaper" class="wallpaper"></div>
+    <article id="break-card" class="break-card">
+      <p id="break-title" class="break-accent" role="status" aria-atomic="true">休息中</p>
+      <blockquote id="break-quote"></blockquote>
+      <p id="break-source" class="source" hidden></p>
+      <section id="camera-panel" class="camera-panel" hidden>
+        <p id="camera-label" class="break-accent"></p><h2 id="camera-heading"></h2><p id="camera-detail"></p>
+      </section>
+      <section id="rest-timer" hidden>
+        <p class="countdown" id="countdown"></p>
+        <progress id="break-progress" aria-label="剩余休息时间"></progress>
+        <p id="break-tip"></p><p id="tip-source" class="source" hidden></p>
+        <video id="video" playsinline loop hidden></video>
+      </section>
+      <div class="actions">
+        <button data-action="skip-camera" hidden>跳过检测，开始休息</button>
+        <button data-action="next-tip" hidden>换个动作</button>
+        <button data-action="mute" hidden>打开声音</button>
+        <button id="end-break" data-action="end">提前结束休息</button>
+      </div>
+      <p id="break-hint" class="source">结束后自动返回 · 按 Esc 可提前结束</p>
+    </article>
+  </main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+MoveNet SinglePose Lightning, developed by Google.
+Original model and documentation: https://www.tensorflow.org/hub/tutorials/movenet
+Model card: https://storage.googleapis.com/movenet/MoveNet.SinglePose%20Model%20Card.pdf
+
+ONNX conversion by Xenova, distributed under Apache License 2.0.
+Source: https://huggingface.co/Xenova/movenet-singlepose-lightning
+Revision: ed0f314bb7356fd1dbf1e4f52c2d40791bf6534f
+Original file: onnx/model.onnx
+SHA-256: 1ad4f8d6c2f776a9967db3993c9ca740bc350104f9d37c151dc183fc29a464ad
+
+This project redistributes the ONNX weights unmodified. The model is used
+solely to estimate body landmarks on the device. See Apache-2.0.txt.

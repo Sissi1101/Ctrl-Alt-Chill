@@ -1,0 +1,4 @@
+# Windows launchers and scripts keep CRLF line endings.
+*.ps1 whitespace=cr-at-eol
+*.bat whitespace=cr-at-eol
+*.vbs whitespace=cr-at-eol

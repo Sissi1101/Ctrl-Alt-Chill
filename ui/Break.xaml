@@ -1,0 +1,53 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="MY Reminder · 休息中"
+        WindowStyle="None" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" Background="#21352D"
+        FontFamily="Microsoft YaHei UI" UseLayoutRounding="True" KeyboardNavigation.TabNavigation="Cycle">
+  <Window.Resources><!--THEME--></Window.Resources>
+  <Grid>
+    <Rectangle x:Name="Bg"/>
+    <Rectangle Fill="{StaticResource BreakScrim}"/>
+    <Rectangle Fill="{StaticResource MistTea}" Opacity="0.22" IsHitTestVisible="False"/>
+    <Rectangle Fill="{StaticResource MistCeladon}" Opacity="0.26" IsHitTestVisible="False"/>
+    <Viewbox x:Name="Main" StretchDirection="DownOnly" Margin="48,36">
+      <Border Width="872" CornerRadius="32" Background="{StaticResource BreakPane}" BorderBrush="#65DDE8DB" BorderThickness="1" Padding="43,30">
+        <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Center">
+          <TextBlock x:Name="ModeLabel" Text="休息中" Foreground="{StaticResource BreakAccent}" FontWeight="SemiBold" TextAlignment="Center" FontSize="14"/>
+          <TextBlock x:Name="Quote" Foreground="{StaticResource BreakInk}" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" LineHeight="44" Margin="0,17,0,0"/>
+          <TextBlock x:Name="QuoteAttribution" Foreground="{StaticResource BreakMuted}" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" Visibility="Collapsed" Margin="0,4,0,0"/>
+          <StackPanel x:Name="RestBody">
+            <Border x:Name="VideoBox" Width="706" Height="397" Background="#80000000" CornerRadius="12" Margin="0,18,0,0" Visibility="Collapsed">
+              <MediaElement x:Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Close" Stretch="Uniform"/>
+            </Border>
+            <TextBlock x:Name="Countdown" FontSize="101" FontFamily="Segoe UI Light" Typography.NumeralAlignment="Tabular" Foreground="{StaticResource BreakInk}" TextAlignment="Center" Margin="0,13,0,0"/>
+            <ProgressBar x:Name="BreakProgress" Style="{StaticResource Progress}" Width="235" Foreground="{StaticResource BreakAccent}" Background="#6486A78D" Margin="0,6,0,21" AutomationProperties.Name="剩余休息时间"/>
+            <TextBlock x:Name="Tip" FontSize="20" Foreground="{StaticResource BreakInk}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="31" Margin="30,0"/>
+            <TextBlock x:Name="TipAttribution" Foreground="{StaticResource BreakMuted}" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" Visibility="Collapsed" Margin="30,5,30,0"/>
+          </StackPanel>
+          <Border x:Name="StandPanel" Background="#3379927A" BorderBrush="#6CA9BDA5" BorderThickness="1" CornerRadius="20"
+                  Padding="24,21" Margin="45,24,45,0" Visibility="Collapsed">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource BreakAccent}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock x:Name="CameraLabel" Text="正在准备摄像头" Foreground="{StaticResource BreakAccent}" FontSize="14"/>
+              </StackPanel>
+              <TextBlock x:Name="StandTitle" Text="先坐稳，再起身" Foreground="{StaticResource BreakInk}" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,7"/>
+              <TextBlock x:Name="StandHelp" Text="侧对摄像头，让肩、髋、膝和脚踝都入镜。"
+                         Foreground="{StaticResource BreakMuted}" FontSize="16" TextWrapping="Wrap" TextAlignment="Center" LineHeight="25"/>
+            </StackPanel>
+          </Border>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,23,0,0">
+            <Button x:Name="BtnNextTip" Content="换个动作" Style="{StaticResource BtnGlass}" Margin="0,0,12,0"/>
+            <Button x:Name="BtnMute" Style="{StaticResource BtnGlass}" Visibility="Collapsed" Margin="0,0,12,0"/>
+            <Button x:Name="BtnSkipVerification" Content="跳过检测，开始休息" Style="{StaticResource BtnGlass}" Visibility="Collapsed" Margin="0,0,12,0"/>
+            <Button x:Name="BtnEnd" Content="提前结束休息" Style="{StaticResource BtnGlass}"/>
+          </StackPanel>
+          <TextBlock x:Name="BreakHint" Text="结束后自动返回 · 按 Esc 可提前结束" Foreground="{StaticResource BreakMuted}" FontSize="13" TextAlignment="Center" Margin="0,15,0,0"/>
+        </StackPanel>
+      </Border>
+    </Viewbox>
+    <StackPanel x:Name="Side" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Text="歇一会儿。" Foreground="{StaticResource BreakInk}" FontSize="42" FontWeight="Light" HorizontalAlignment="Center"/>
+      <TextBlock Text="倒计时和休息操作在主屏幕" Foreground="{StaticResource BreakMuted}" FontSize="16" Margin="0,18,0,0"/>
+    </StackPanel>
+  </Grid>
+</Window>
