@@ -3,6 +3,7 @@
 mod break_windows;
 mod config;
 mod countdown;
+mod panel_windows;
 mod runtime;
 
 use chrono::{Duration as CalendarDuration, NaiveDateTime};
@@ -22,7 +23,7 @@ use std::{
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, LogicalSize, Manager, WindowEvent,
+    AppHandle, Emitter, Manager, RunEvent, WindowEvent,
 };
 use windows_sys::Win32::{
     System::SystemInformation::GetTickCount,
@@ -86,6 +87,7 @@ struct State {
     config: Config,
     view: View,
     layout: Option<View>,
+    panel_id: Option<u64>,
     due: Option<NaiveDateTime>,
     snoozed: u32,
     warning_until: Option<Instant>,
@@ -110,6 +112,7 @@ struct App {
 #[derive(Serialize)]
 struct Screen {
     view: View,
+    panel_id: Option<u64>,
     config: Config,
     running: bool,
     due: String,
@@ -175,6 +178,7 @@ fn display(state: &State) -> Screen {
     let rest = state.rest.as_ref();
     Screen {
         view: state.view,
+        panel_id: state.panel_id,
         config: state.config.clone(),
         running: state.due.is_some(),
         due: format_due(state.due),
@@ -462,8 +466,7 @@ fn begin_break(app: &AppHandle, draft: Option<Config>) {
         let seconds = if preview { 15 } else { (config.break_minutes * 60.).round() as u64 };
         let camera = !preview && config.verify_standing && state.camera_supported;
         let (wallpaper, video) = media(app, &shared.home, &config);
-        let displays = app.get_webview_window("main")
-            .map_or_else(|| vec![None], |window| break_windows::displays(&window));
+        let displays = break_windows::displays(app);
         let display_count = displays.len();
         state.rest = Some(Break {
             id, config: config.clone(), preview, quote,
@@ -604,7 +607,8 @@ fn show_settings(app: &AppHandle) {
         }
     }
     refresh(app);
-    if let Some(window) = app.get_webview_window("main") {
+    let panel = shared.state.lock().unwrap().panel_id;
+    if let Some(window) = panel.and_then(|id| panel_windows::get(app, id)) {
         let _ = window.set_focus();
     }
 }
@@ -680,6 +684,13 @@ fn refresh(app: &AppHandle) {
         let mut state = shared.state.lock().unwrap();
         let changed = state.layout != Some(state.view);
         state.layout = Some(state.view);
+        let needs_panel = matches!(state.view, View::Settings | View::Warning) ||
+            state.rest.as_ref().is_some_and(|rest| rest.preview);
+        if needs_panel && state.panel_id.is_none() {
+            state.panel_id = Some(state.new_id());
+        } else if !needs_panel {
+            state.panel_id = None;
+        }
         (display(&state), changed)
     };
     let tray_label = if screen.running { format!("{APP} · 下次提醒 {}", screen.due) } else { APP.into() };
@@ -698,26 +709,7 @@ fn apply_layout(app: &AppHandle, screen: &Screen) {
     if screen.view != View::Break {
         break_windows::close(app);
     }
-    let Some(main) = app.get_webview_window("main") else { return };
-    let hide_main = matches!(screen.view, View::Tray | View::Break);
-    if hide_main {
-        let _ = main.hide();
-    }
-    let _ = main.set_content_protected(screen.config.hide_when_sharing && screen.view == View::Warning);
-    let _ = main.set_skip_taskbar(screen.view != View::Settings || screen.running);
-    let _ = main.set_always_on_top(screen.view == View::Warning);
-    if hide_main {
-        return;
-    }
-    let (width, height) = if screen.view == View::Settings { (1040.0_f64, 760.0_f64) } else { (560.0, 390.0) };
-    let size = main.current_monitor().ok().flatten().map(|monitor| {
-        let scale = monitor.scale_factor();
-        (width.min(monitor.size().width as f64 / scale - 30.0), height.min(monitor.size().height as f64 / scale - 68.0))
-    }).unwrap_or((width, height));
-    let _ = main.set_size(LogicalSize::new(size.0.max(360.0), size.1.max(280.0)));
-    let _ = main.center();
-    let _ = main.show();
-    let _ = main.set_focus();
+    panel_windows::apply(app, screen);
 }
 
 fn main() {
@@ -725,7 +717,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show_settings(app)))
         .invoke_handler(tauri::generate_handler![
             snapshot, defaults, save, close_settings, preview, media_count, open_media, action,
-            break_windows::break_ready
+            break_windows::break_ready, panel_windows::panel_ready
         ])
         .setup(|app| {
             let home = std::env::current_exe()?.parent().ok_or_else(|| io::Error::other("Application folder unavailable"))?.to_owned();
@@ -749,7 +741,7 @@ fn main() {
                 home, runtime, due_label,
                 state: Mutex::new(State {
                     config, notice, due, view: if background { View::Tray } else { View::Settings },
-                    layout: None, snoozed: 0, serial: 0, warning_id: 0, warning_until: None, quote: Phrase::default(),
+                    layout: None, panel_id: None, snoozed: 0, serial: 0, warning_id: 0, warning_until: None, quote: Phrase::default(),
                     rest: None, previous_quote: String::new(), previous_tip: String::new(),
                     camera_supported: capabilities.camera, autostart: capabilities.autostart,
                 }),
@@ -790,9 +782,9 @@ fn main() {
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
+                if panel_windows::id(window.label()).is_some() {
                     api.prevent_close();
-                    let _ = window.emit_to("main", "reminder-close", ());
+                    let _ = window.emit_to(window.label(), "reminder-close", ());
                 } else if let Some((id, _)) = break_windows::slot(window.label()) {
                     api.prevent_close();
                     finish_break(window.app_handle(), id);
@@ -801,11 +793,13 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("could not start MY Reminder")
-        .run(|app, event| {
-            if let tauri::RunEvent::Exit = event {
+        .run(|app, event| match event {
+            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+            RunEvent::Exit => {
                 if let Some(state) = app.try_state::<App>() {
                     state.runtime.stop_camera(None);
                 }
             }
+            _ => {}
         });
 }

@@ -4,12 +4,13 @@
 
 基于 [Adabuli 的 Ctrl-Alt-Chill](https://github.com/Adabuli/Ctrl-Alt-Chill) 继续开发。
 
-## v8.3.1 · Tauri 便携 ZIP
+## v8.3.2 · Tauri 便携 ZIP
 
-下载 **MY Reminder-v8.3.1-windows-x64.zip**，将整个文件夹解压到可写目录，然后双击 **MY Reminder.exe**。Windows 10/11 x64 需要系统的 WebView2 Evergreen 运行时。请将 `runtime` 文件夹和 EXE 放在同一目录。
+下载 **MY-Reminder-v8.3.2-windows-x64.zip**，将整个文件夹解压到可写目录，然后双击 **MY Reminder.exe**。Windows 10/11 x64 需要系统的 WebView2 Evergreen 运行时。请将 `runtime` 文件夹和 EXE 放在同一目录。
 
 Tauri/Rust 应用负责设置窗口、托盘和定时。独立的 Windows 运行组件负责本地起身检测和联网内容，姿态模型随 ZIP 单独提供。原有的 `config.json`、`wallpapers` 和 `videos` 可以复制到新版 EXE 所在目录。
 
+- 收起到托盘时会关闭设置窗口，避免留下空白框。双击托盘图标或再次双击 EXE 可重新打开设置。
 - Windows 设为「扩展」时，休息会在所有已连接的屏幕全屏显示，各屏共享倒计时。可在任一屏结束休息，所有休息窗口会一起关闭。
 - 开启摄像头时，确认起身后开始计时，可以离开镜头。检测到重新坐下就暂停，再起身后从剩余时间继续。摄像头在本次休息结束后关闭，画面只在本机内存处理。
 
@@ -76,7 +77,7 @@ Tauri/Rust 应用负责设置窗口、托盘和定时。独立的 Windows 运行
 powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\tools\Build-Tauri.ps1
 ```
 
-ZIP 输出到 `dist\v8.3.1`。构建同时验证随包的姿态模型能够在本机进行推理。
+ZIP 输出到 `dist\v8.3.2`。构建同时验证随包的姿态模型能够在本机进行推理。
 
 在项目目录中运行 WPF 检查，验证页面切换、表单校验、草稿保存、启动和托盘状态。检查同时生成界面预览图。
 

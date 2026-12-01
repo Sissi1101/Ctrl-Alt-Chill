@@ -1,6 +1,6 @@
 [package]
 name = "my-reminder"
-version = "8.3.1"
+version = "8.3.2"
 edition = "2021"
 description = "Portable desktop break reminders"
 license = "MIT"

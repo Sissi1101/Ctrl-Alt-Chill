@@ -234,23 +234,26 @@ function renderBreak(state, wasPaused) {
 
 function windowView(state) {
   if (breakWindow) {
-    return state.view === "break" && windowLabel.startsWith(`break-${state.break_id}-`) ? "break" : "tray";
+    return state.view === "break" && windowLabel.startsWith(`break-${state.break_id}-`) ? "break" : null;
   }
-  return state.view === "break" ? "tray" : state.view;
+  return windowLabel === `panel-${state.panel_id}` && ["settings", "warning"].includes(state.view)
+    ? state.view : null;
 }
 
 function apply(state, forceDraft = false) {
   const previous = current;
   current = state;
   const view = windowView(state);
-  document.body.className = `${view}-view`;
-  for (const id of ["settings", "warning", "break"]) visible(id, view === id);
   if (view !== "break" && videoPath) {
     videoPath = null;
     video.pause();
     video.removeAttribute("src");
     video.load();
   }
+  // Keep the last rendered contents until Windows has removed the native window.
+  if (!view) return;
+  document.body.className = `${view}-view`;
+  for (const id of ["settings", "warning", "break"]) visible(id, view === id);
   if (view === "warning") renderWarning(state);
   if (view === "break") renderBreak(state, previous?.paused);
   if (view === "settings") {
@@ -352,4 +355,6 @@ if (!breakWindow) await listen("reminder-close", dismiss);
 apply(await invoke("snapshot"));
 if (breakWindow && windowView(current) === "break") {
   await invoke("break_ready", { id: current.break_id });
+} else if (!breakWindow && windowView(current)) {
+  await invoke("panel_ready");
 }

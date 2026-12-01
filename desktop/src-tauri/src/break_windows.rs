@@ -20,17 +20,17 @@ impl From<&Monitor> for Bounds {
     }
 }
 
-pub fn displays(main: &WebviewWindow) -> Vec<Option<Bounds>> {
-    let primary = main.primary_monitor().ok().flatten().as_ref().map(Bounds::from);
+pub fn displays(app: &AppHandle) -> Vec<Option<Bounds>> {
+    let primary = app.primary_monitor().ok().flatten().as_ref().map(Bounds::from);
     let mut displays: Vec<_> = primary.into_iter().map(Some).collect();
-    for monitor in main.available_monitors().unwrap_or_default() {
+    for monitor in app.available_monitors().unwrap_or_default() {
         let bounds = Some(Bounds::from(&monitor));
         if !displays.contains(&bounds) {
             displays.push(bounds);
         }
     }
     if displays.is_empty() {
-        displays.push(main.current_monitor().ok().flatten().as_ref().map(Bounds::from));
+        displays.push(None);
     }
     displays
 }

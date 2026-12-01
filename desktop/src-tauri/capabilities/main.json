@@ -1,7 +1,7 @@
 {
   "identifier": "main",
   "description": "Local reminder windows",
-  "windows": ["main", "break-*"],
+  "windows": ["panel-*", "break-*"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
